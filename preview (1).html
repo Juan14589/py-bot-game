@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Py-Bot Web Pro</title>
+
+<style>
+body {
+    font-family: Arial;
+    text-align: center;
+    background: linear-gradient(135deg, #1e1e2f, #2c2c3c);
+    color: white;
+}
+
+/* =========================
+   MENÚ INICIO
+========================= */
+#menu {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.9);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+#menu h1 {
+    font-size: 40px;
+    margin-bottom: 20px;
+}
+
+.menu-btn {
+    padding: 15px 30px;
+    margin: 10px;
+    font-size: 18px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    background: #3498db;
+    color: white;
+}
+
+.menu-btn:hover {
+    background: #2980b9;
+}
+
+/* =========================
+   JUEGO
+========================= */
+#juego {
+    display: none;
+}
+
+#nivel, #movimientos {
+    font-size: 20px;
+    margin-top: 10px;
+    color: #f1c40f;
+}
+
+#tablero {
+    display: grid;
+    grid-template-columns: repeat(6, 70px);
+    gap: 5px;
+    justify-content: center;
+    margin-top: 20px;
+}
+
+.celda {
+    width: 70px;
+    height: 70px;
+    background: #2c2c3c;
+    border-radius: 10px;
+    transition: 0.2s;
+}
+
+.robot { background: #3498db; }
+.meta { background: #2ecc71; }
+.obstaculo { background: #000; }
+
+.controles {
+    margin-top: 20px;
+}
+
+button {
+    padding: 10px 20px;
+    margin: 5px;
+    font-size: 16px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    background: #444;
+    color: white;
+}
+
+button:hover {
+    background: #666;
+}
+</style>
+</head>
+
+<body>
+
+<!-- 🎮 MENÚ -->
+<div id="menu">
+    <h1>🤖 Py-Bot</h1>
+    <button class="menu-btn" onclick="iniciarJuego()">▶️ Jugar</button>
+</div>
+
+<!-- 🎮 JUEGO -->
+<div id="juego">
+    <h1>🤖 Py-Bot</h1>
+    <div id="nivel">Nivel 1</div>
+    <div id="movimientos">Movimientos: 0</div>
+
+    <div id="tablero"></div>
+
+    <div class="controles">
+        <button onclick="mover('arriba')">⬆️</button><br>
+        <button onclick="mover('izquierda')">⬅️</button>
+        <button onclick="mover('abajo')">⬇️</button>
+        <button onclick="mover('derecha')">➡️</button>
+    </div>
+
+    <br>
+    <button onclick="reiniciar()">🔄 Reiniciar</button>
+</div>
+
+<script>
+const filas = 6;
+const columnas = 6;
+
+let nivelActual = 1;
+let contadorMovimientos = 0;
+
+// =========================
+// NIVELES
+// =========================
+const niveles = {
+    1: {
+        robot: { fila: 0, col: 0 },
+        meta: { fila: 5, col: 5 },
+        obstaculos: [
+            {fila:1, col:1},
+            {fila:2, col:3},
+            {fila:3, col:2}
+        ]
+    },
+    2: {
+        robot: { fila: 0, col: 0 },
+        meta: { fila: 5, col: 5 },
+        obstaculos: [
+            {fila:1, col:0}, {fila:1, col:1}, {fila:1, col:2},
+            {fila:2, col:4}, {fila:3, col:3},
+            {fila:4, col:1}, {fila:4, col:4}
+        ]
+    }
+};
+
+let robot, meta, obstaculos;
+
+const tablero = document.getElementById("tablero");
+const nivelTexto = document.getElementById("nivel");
+const movTexto = document.getElementById("movimientos");
+
+// =========================
+// INICIAR JUEGO
+// =========================
+function iniciarJuego() {
+    document.getElementById("menu").style.display = "none";
+    document.getElementById("juego").style.display = "block";
+    cargarNivel(1);
+}
+
+// =========================
+// REINICIAR
+// =========================
+function reiniciar() {
+    nivelActual = 1;
+    cargarNivel(1);
+}
+
+// =========================
+// CARGAR NIVEL
+// =========================
+function cargarNivel(nivel) {
+    const config = niveles[nivel];
+    robot = {...config.robot};
+    meta = config.meta;
+    obstaculos = config.obstaculos;
+
+    contadorMovimientos = 0;
+
+    nivelTexto.textContent = "Nivel " + nivel;
+    actualizarContador();
+    crearTablero();
+}
+
+// =========================
+// CONTADOR
+// =========================
+function actualizarContador() {
+    movTexto.textContent = "Movimientos: " + contadorMovimientos;
+}
+
+// =========================
+// TABLERO
+// =========================
+function crearTablero() {
+    tablero.innerHTML = "";
+
+    for (let i = 0; i < filas; i++) {
+        for (let j = 0; j < columnas; j++) {
+            const celda = document.createElement("div");
+            celda.classList.add("celda");
+
+            if (i === robot.fila && j === robot.col) {
+                celda.classList.add("robot");
+            }
+
+            if (i === meta.fila && j === meta.col) {
+                celda.classList.add("meta");
+            }
+
+            if (obstaculos.some(o => o.fila === i && o.col === j)) {
+                celda.classList.add("obstaculo");
+            }
+
+            tablero.appendChild(celda);
+        }
+    }
+}
+
+// =========================
+// MOVIMIENTO
+// =========================
+function mover(direccion) {
+    const movimientos = {
+        "arriba": [-1, 0],
+        "abajo": [1, 0],
+        "izquierda": [0, -1],
+        "derecha": [0, 1]
+    };
+
+    const [df, dc] = movimientos[direccion];
+
+    const nuevaFila = robot.fila + df;
+    const nuevaCol = robot.col + dc;
+
+    if (nuevaFila < 0 || nuevaFila >= filas || nuevaCol < 0 || nuevaCol >= columnas) {
+        alert("⚠️ Fuera del tablero");
+        return;
+    }
+
+    if (obstaculos.some(o => o.fila === nuevaFila && o.col === nuevaCol)) {
+        alert("💥 Obstáculo");
+        return;
+    }
+
+    robot.fila = nuevaFila;
+    robot.col = nuevaCol;
+
+    contadorMovimientos++;
+    actualizarContador();
+
+    crearTablero();
+
+    if (robot.fila === meta.fila && robot.col === meta.col) {
+        setTimeout(() => {
+            if (nivelActual === 1) {
+                alert(`🎉 Nivel 1 completado en ${contadorMovimientos} movimientos`);
+                nivelActual++;
+                cargarNivel(nivelActual);
+            } else {
+                alert(`🏆 ¡Ganaste todo el juego en ${contadorMovimientos} movimientos!`);
+                location.reload();
+            }
+        }, 100);
+    }
+}
+</script>
+
+</body>
+</html>
